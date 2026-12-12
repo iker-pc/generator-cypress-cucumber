@@ -19,6 +19,9 @@
 <% if (consulConnection) { -%>
 - `consul/ConsulManager.ts` — Consul KV client registered with Cypress Node events.
 <% } -%>
+<% if (mySqlConnection) { -%>
+- `mysql/MySqlManager.ts` — MySQL connection pool client registered with Cypress Node events.
+<% } -%>
 
 ## Commands
 
@@ -43,5 +46,14 @@
 - Read KV entries from tests using the registered Cypress task:
   ```ts
   cy.task('getValueFromConsul', { folder: 'my-folder', key: 'my-key' });
+  ```
+<% } -%>
+<% if (mySqlConnection) { %>
+## MySQL Integration
+
+- Requires `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USERNAME`, and `MYSQL_DATABASE` (plus optional `MYSQL_PASSWORD`) in the active environment file (`cypress.config.common.ts` validates the required variables at startup).
+- Execute parameterized SQL queries from tests using the registered Cypress task:
+  ```ts
+  cy.task('queryDb', { query: 'SELECT * FROM users WHERE id = ?', params: [1] });
   ```
 <% } -%>

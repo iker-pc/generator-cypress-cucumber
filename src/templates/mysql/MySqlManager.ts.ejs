@@ -1,0 +1,37 @@
+import mysql, { Pool, QueryResult } from "mysql2/promise";
+
+export interface MySqlConfig {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  database: string;
+}
+
+class MySqlManager {
+  private pool: Pool;
+
+  constructor(config: MySqlConfig) {
+    this.pool = mysql.createPool({
+      host: config.host,
+      port: config.port,
+      user: config.user,
+      password: config.password,
+      database: config.database,
+      waitForConnections: true,
+      connectionLimit: 10,
+      queueLimit: 0,
+    });
+  }
+
+  public async query(sql: string, params: unknown[] = []): Promise<QueryResult> {
+    const [rows] = await this.pool.query(sql, params);
+    return rows;
+  }
+
+  public async closePool(): Promise<void> {
+    await this.pool.end();
+  }
+}
+
+export { MySqlManager };

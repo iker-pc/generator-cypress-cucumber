@@ -10,6 +10,7 @@ const BASE_ANSWERS = {
   descriptionConfirm: false,
   baseUrl: 'https://prod.example.com',
   consulConnection: false,
+  mySqlConnection: false,
   devEnv: false,
   preEnv: false,
 };
@@ -58,6 +59,9 @@ describe('generator-cypress-cucumber', () => {
       'projects/consul/ConsulManager.ts',
       'projects/test-definitions/consul.auto.feature',
       'projects/cypress/e2e/consul/consul.cy.ts',
+      'projects/mysql/MySqlManager.ts',
+      'projects/test-definitions/mysql.auto.feature',
+      'projects/cypress/e2e/mysql/mysql.cy.ts',
     ]);
 
     const pkg = JSON.parse(
@@ -73,18 +77,26 @@ describe('generator-cypress-cucumber', () => {
     expect(pkg.description).toBeUndefined();
     expect(pkg.dependencies?.consul).toBeUndefined();
     expect(pkg.devDependencies?.consul).toBeUndefined();
+    expect(pkg.dependencies?.mysql2).toBeUndefined();
+    expect(pkg.devDependencies?.mysql2).toBeUndefined();
 
     result.assertFileContent('projects/.env', 'BASE_URL=https://prod.example.com');
     result.assertNoFileContent('projects/.env', 'CONSUL_HOST=');
+    result.assertNoFileContent('projects/.env', 'MYSQL_HOST=');
     result.assertNoFileContent('projects/cypress.config.common.ts', 'ConsulManager');
     result.assertNoFileContent('projects/cypress.config.common.ts', 'getValueFromConsul');
+    result.assertNoFileContent('projects/cypress.config.common.ts', 'MySqlManager');
+    result.assertNoFileContent('projects/cypress.config.common.ts', 'MYSQL_HOST');
     result.assertNoFileContent('projects/cypress.config.common.ts', 'queryDb');
+    result.assertNoFileContent('projects/cypress.config.common.ts', 'after:run');
     result.assertFileContent('projects/CLAUDE.md', '@AGENTS.md');
     result.assertFileContent('projects/AGENTS.md', '`sample-e2e-project`');
     result.assertFileContent('projects/AGENTS.md', 'npm run cy:open');
     result.assertNoFileContent('projects/AGENTS.md', 'npm run cy:open:devel');
     result.assertNoFileContent('projects/AGENTS.md', 'npm run cy:open:pre');
     result.assertNoFileContent('projects/AGENTS.md', 'getValueFromConsul');
+    result.assertNoFileContent('projects/AGENTS.md', 'MySqlManager');
+    result.assertNoFileContent('projects/AGENTS.md', 'queryDb');
   });
 
   it('includes description in package.json when descriptionConfirm is enabled', async () => {
@@ -187,6 +199,166 @@ describe('generator-cypress-cucumber', () => {
     result.assertFileContent('projects/AGENTS.md', 'npm run cy:open:pre');
   });
 
+  it('scaffolds MySQL integration files, dependency, env vars, and Cypress task when enabled', async () => {
+    const result = await runGenerator({
+      mySqlConnection: true,
+      mySqlHost: 'mysql.prod.local',
+      mySqlPort: '3306',
+      mySqlUsername: 'prod_user',
+      mySqlPassword: 'prod-secret-password',
+      mySqlDatabase: 'prod_db',
+    });
+
+    result.assertFile([
+      'projects/mysql/MySqlManager.ts',
+      'projects/test-definitions/mysql.auto.feature',
+      'projects/cypress/e2e/mysql/mysql.cy.ts',
+    ]);
+
+    result.assertNoFile([
+      'projects/consul/ConsulManager.ts',
+      'projects/test-definitions/consul.auto.feature',
+      'projects/cypress/e2e/consul/consul.cy.ts',
+      'projects/.env.dev',
+      'projects/.env.pre',
+    ]);
+
+    result.assertJsonFileContent('projects/package.json', {
+      devDependencies: {
+        mysql2: '^3.14.0',
+      },
+    });
+
+    result.assertFileContent(
+      'projects/cypress.config.common.ts',
+      'import { MySqlManager } from "./mysql/MySqlManager";'
+    );
+    result.assertFileContent('projects/cypress.config.common.ts', 'MYSQL_HOST');
+    result.assertFileContent('projects/cypress.config.common.ts', 'queryDb');
+    result.assertFileContent('projects/cypress.config.common.ts', 'after:run');
+    result.assertFileContent('projects/cypress.config.common.ts', 'mySqlInstance.closePool()');
+    result.assertNoFileContent('projects/cypress.config.common.ts', 'ConsulManager');
+    result.assertNoFileContent('projects/cypress.config.common.ts', 'getValueFromConsul');
+
+    result.assertFileContent('projects/.env', 'BASE_URL=https://prod.example.com');
+    result.assertFileContent('projects/.env', 'MYSQL_HOST=mysql.prod.local');
+    result.assertFileContent('projects/.env', 'MYSQL_PORT=3306');
+    result.assertFileContent('projects/.env', 'MYSQL_USERNAME=prod_user');
+    result.assertFileContent('projects/.env', 'MYSQL_PASSWORD=prod-secret-password');
+    result.assertFileContent('projects/.env', 'MYSQL_DATABASE=prod_db');
+    result.assertNoFileContent('projects/.env', 'CONSUL_HOST=');
+
+    result.assertFileContent('projects/AGENTS.md', 'MySqlManager');
+    result.assertFileContent('projects/AGENTS.md', 'queryDb');
+    result.assertNoFileContent('projects/AGENTS.md', 'ConsulManager');
+  });
+
+  it('scaffolds dev and pre environments with per-environment MySQL config', async () => {
+    const result = await runGenerator({
+      mySqlConnection: true,
+      mySqlHost: 'mysql.prod.local',
+      mySqlPort: '3306',
+      mySqlUsername: 'prod_user',
+      mySqlPassword: 'prod-password',
+      mySqlDatabase: 'prod_db',
+      devEnv: true,
+      devEnvUrl: 'https://dev.example.com',
+      devEnvMySqlHost: 'mysql.dev.local',
+      devEnvMySqlPort: '3307',
+      devEnvMySqlUsername: 'dev_user',
+      devEnvMySqlPassword: 'dev-password',
+      devEnvMySqlDatabase: 'dev_db',
+      preEnv: true,
+      preEnvUrl: 'https://pre.example.com',
+      preEnvMySqlHost: 'mysql.pre.local',
+      preEnvMySqlPort: '3308',
+      preEnvMySqlUsername: 'pre_user',
+      preEnvMySqlPassword: 'pre-password',
+      preEnvMySqlDatabase: 'pre_db',
+    });
+
+    result.assertFile([
+      'projects/cypress.config.prod.ts',
+      'projects/cypress.config.dev.ts',
+      'projects/cypress.config.pre.ts',
+      'projects/.env',
+      'projects/.env.dev',
+      'projects/.env.pre',
+    ]);
+
+    result.assertFileContent('projects/.env', 'MYSQL_HOST=mysql.prod.local');
+    result.assertFileContent('projects/.env', 'MYSQL_PORT=3306');
+    result.assertFileContent('projects/.env', 'MYSQL_USERNAME=prod_user');
+    result.assertFileContent('projects/.env', 'MYSQL_PASSWORD=prod-password');
+    result.assertFileContent('projects/.env', 'MYSQL_DATABASE=prod_db');
+
+    result.assertFileContent('projects/.env.dev', 'BASE_URL=https://dev.example.com');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_HOST=mysql.dev.local');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_PORT=3307');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_USERNAME=dev_user');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_PASSWORD=dev-password');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_DATABASE=dev_db');
+
+    result.assertFileContent('projects/.env.pre', 'BASE_URL=https://pre.example.com');
+    result.assertFileContent('projects/.env.pre', 'MYSQL_HOST=mysql.pre.local');
+    result.assertFileContent('projects/.env.pre', 'MYSQL_PORT=3308');
+    result.assertFileContent('projects/.env.pre', 'MYSQL_USERNAME=pre_user');
+    result.assertFileContent('projects/.env.pre', 'MYSQL_PASSWORD=pre-password');
+    result.assertFileContent('projects/.env.pre', 'MYSQL_DATABASE=pre_db');
+  });
+
+  it('scaffolds only dev MySQL config when devEnv is true and preEnv is false', async () => {
+    const result = await runGenerator({
+      mySqlConnection: true,
+      mySqlHost: 'mysql.prod.local',
+      mySqlPort: '3306',
+      mySqlUsername: 'prod_user',
+      mySqlPassword: '',
+      mySqlDatabase: 'prod_db',
+      devEnv: true,
+      devEnvUrl: 'https://dev.example.com',
+      devEnvMySqlHost: 'mysql.dev.local',
+      devEnvMySqlPort: '3307',
+      devEnvMySqlUsername: 'dev_user',
+      devEnvMySqlPassword: '',
+      devEnvMySqlDatabase: 'dev_db',
+      preEnv: false,
+    });
+
+    result.assertFile(['projects/.env', 'projects/.env.dev']);
+    result.assertNoFile(['projects/.env.pre', 'projects/cypress.config.pre.ts']);
+
+    result.assertFileContent('projects/.env.dev', 'MYSQL_HOST=mysql.dev.local');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_PORT=3307');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_USERNAME=dev_user');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_PASSWORD=');
+    result.assertFileContent('projects/.env.dev', 'MYSQL_DATABASE=dev_db');
+  });
+
+  it('registers both Consul and MySQL tasks in a single Cypress task handler when both are enabled', async () => {
+    const result = await runGenerator({
+      consulConnection: true,
+      consulHost: 'consul.prod.local',
+      consulPort: '8500',
+      consulToken: 'prod-token',
+      mySqlConnection: true,
+      mySqlHost: 'mysql.prod.local',
+      mySqlPort: '3306',
+      mySqlUsername: 'prod_user',
+      mySqlPassword: 'prod-password',
+      mySqlDatabase: 'prod_db',
+    });
+
+    const commonConfig = fs.readFileSync(
+      path.join(result.cwd, 'projects/cypress.config.common.ts'),
+      'utf8'
+    );
+
+    expect(commonConfig.match(/on\("task",/g)).toHaveLength(1);
+    expect(commonConfig).toContain('getValueFromConsul');
+    expect(commonConfig).toContain('queryDb');
+  });
+
   it('leaves no unrendered EJS tags in any generated file', async () => {
     const result = await runGenerator({
       descriptionConfirm: true,
@@ -195,16 +367,32 @@ describe('generator-cypress-cucumber', () => {
       consulHost: 'consul.prod.local',
       consulPort: '8500',
       consulToken: 'prod-token',
+      mySqlConnection: true,
+      mySqlHost: 'mysql.prod.local',
+      mySqlPort: '3306',
+      mySqlUsername: 'prod_user',
+      mySqlPassword: 'prod-password',
+      mySqlDatabase: 'prod_db',
       devEnv: true,
       devEnvUrl: 'https://dev.example.com',
       devEnvConsulHost: 'consul.dev.local',
       devEnvConsulPort: '8501',
       devEnvConsulToken: 'dev-token',
+      devEnvMySqlHost: 'mysql.dev.local',
+      devEnvMySqlPort: '3307',
+      devEnvMySqlUsername: 'dev_user',
+      devEnvMySqlPassword: 'dev-password',
+      devEnvMySqlDatabase: 'dev_db',
       preEnv: true,
       preEnvUrl: 'https://pre.example.com',
       preEnvConsulHost: 'consul.pre.local',
       preEnvConsulPort: '8502',
       preEnvConsulToken: 'pre-token',
+      preEnvMySqlHost: 'mysql.pre.local',
+      preEnvMySqlPort: '3308',
+      preEnvMySqlUsername: 'pre_user',
+      preEnvMySqlPassword: 'pre-password',
+      preEnvMySqlDatabase: 'pre_db',
     });
 
     const generatedFiles = collectFilesRecursive(path.join(result.cwd, 'projects'));

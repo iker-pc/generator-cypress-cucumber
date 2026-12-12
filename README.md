@@ -8,6 +8,7 @@ A Yeoman generator that scaffolds an end-to-end testing project using Cypress wi
 - ✅ Gherkin/Cucumber syntax support
 - ✅ Multi-environment configuration (development, pre-production, production)
 - ✅ Optional Consul integration (for each environment)
+- ✅ Optional MySQL database integration (for each environment)
 - ✅ TypeScript configuration files
 - ✅ Organized folder structure for test definitions
 - ✅ Example feature files and step definitions
@@ -32,7 +33,8 @@ The generator will ask you a series of questions:
 2. **Description**: Project description (optional)
 3. **Base URL**: Base URL for the production environment
 4. **Consul connection**: Whether you want to configure a Consul connection. If you choose to enable it, you will be asked for the Consul host, port, and token.
-6. **Additional environments**: Option to configure development and pre-production environments. If you choose to add a development or pre-production environment, you will be asked for the host, port, and access token of the Consul instance associated with that environment.
+5. **MySQL connection**: Whether you want to configure a MySQL database connection. If you choose to enable it, you will be asked for the MySQL host, port, username, password, and database name.
+6. **Additional environments**: Option to configure development and pre-production environments. If you choose to add a development or pre-production environment, you will also be asked for the corresponding per-environment Consul and/or MySQL settings for any enabled integrations.
 
 ### Generated Structure
 
@@ -97,6 +99,7 @@ The generator creates `.env` properties files for each environment:
 These files contain:
 - Environment URLs
 - Consul configuration (if enabled)
+- MySQL configuration (if enabled)
 
 ### Cypress Configuration
 
@@ -126,6 +129,16 @@ If you enable Consul integration during generation, the project will include:
 - Consul connection configuration for each environment
 - `ConsulManager` class to manage the connection
 - Environment variables for Consul host, port, and token
+
+## 🗄️ MySQL Integration
+
+If you enable MySQL integration during generation, the project will include:
+
+- Per-environment MySQL connection configuration (`prod`, plus `dev` and `pre` if enabled)
+- `MySqlManager` class (`mysql/MySqlManager.ts`) backed by a `mysql2` connection pool
+- Environment variables for MySQL host, port, username, password, and database (`MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USERNAME`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`)
+- Cypress `queryDb` task and `after:run` pool cleanup hook registered in `cypress.config.common.ts`
+- Example feature file (`test-definitions/mysql.auto.feature`) and step definitions (`cypress/e2e/mysql/mysql.cy.ts`)
 
 ## 📞 Support
 
