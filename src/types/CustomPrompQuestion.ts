@@ -1,23 +1,24 @@
-import { PromptQuestion } from "yeoman-generator/dist/questions";
+import { PromptQuestion } from 'yeoman-generator/dist/questions';
 
 export type CustomPrompQuestion = {
-    name: 'name' 
+  name:
+    | 'name'
     | 'descriptionConfirm'
-    | 'description' 
-    | 'baseUrl' 
+    | 'description'
+    | 'baseUrl'
     | 'consulConnection'
-    | 'consulHost' 
+    | 'consulHost'
     | 'consulPort'
-    | 'consulToken' 
+    | 'consulToken'
     | 'mySqlConnection'
     | 'devEnv'
-    | 'devEnvUrl' 
-    | 'devEnvConsulHost' 
-    | 'devEnvConsulPort' 
-    | 'devEnvConsulToken' 
-    | 'preEnv' 
+    | 'devEnvUrl'
+    | 'devEnvConsulHost'
+    | 'devEnvConsulPort'
+    | 'devEnvConsulToken'
+    | 'preEnv'
     | 'preEnvUrl'
-    | 'preEnvConsulHost' 
-    | 'preEnvConsulPort' 
+    | 'preEnvConsulHost'
+    | 'preEnvConsulPort'
     | 'preEnvConsulToken';
 } & PromptQuestion;

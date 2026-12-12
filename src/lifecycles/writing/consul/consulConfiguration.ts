@@ -1,17 +1,18 @@
-import Generator from "yeoman-generator";
+import Generator from 'yeoman-generator';
+
+interface GeneratedPackageJson {
+  devDependencies?: Record<string, string>;
+  [key: string]: unknown;
+}
 
 const generateConsulConfiguration = (
-    generator: Generator, 
-    basePackageJson: any, 
-): any => {
-
-  /**
-   * Add the consul dependency to the package.json
-   */
-  basePackageJson.dependencies = {
-      "consul": "^2.0.1",
-      ...(basePackageJson.dependencies || {}),
-  }
+  generator: Generator,
+  packageJson: GeneratedPackageJson
+): void => {
+  packageJson.devDependencies = {
+    ...(packageJson.devDependencies ?? {}),
+    consul: '^2.0.1',
+  };
 
   const consulManagerTemplatePath = generator.templatePath('consul/ConsulManager.ts.ejs');
 
@@ -19,7 +20,6 @@ const generateConsulConfiguration = (
     consulManagerTemplatePath,
     generator.destinationPath('projects/consul/ConsulManager.ts')
   );
-
-}
+};
 
 export default generateConsulConfiguration;

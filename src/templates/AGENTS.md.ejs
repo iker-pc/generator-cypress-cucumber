@@ -1,0 +1,47 @@
+# AGENTS.md
+
+## Project Overview
+
+`<%= name %>` is an end-to-end testing project built with **Cypress**, **Cucumber (Gherkin)** (`@badeball/cypress-cucumber-preprocessor`), **TypeScript**, and **esbuild**.
+<% if (description) { %>
+> <%= description %>
+<% } %>
+
+## Project Structure
+
+- `test-definitions/` — Gherkin feature files (`*.auto.feature`). Cypress discovers specs via `specPattern: "./test-definitions/**/*.auto.feature"`.
+- `cypress/e2e/<feature>/` — Step definitions (`*.cy.ts`) implementing `Given` / `When` / `Then` steps from `@badeball/cypress-cucumber-preprocessor`.
+- `cypress/support/commands/` — Reusable custom Cypress commands, imported and typed on `Cypress.Chainable` in `cypress/support/commands.ts`.
+- `cypress/fixtures/` — Static test fixtures.
+- `cypress.config.common.ts` — Shared Cypress + Cucumber preprocessor configuration and Node `task` handlers.
+- `cypress.config.prod.ts`<% if (devEnv) { %>, `cypress.config.dev.ts`<% } %><% if (preEnv) { %>, `cypress.config.pre.ts`<% } %> — Per-environment Cypress config files extending `cypress.config.common.ts`.
+- `.env`<% if (devEnv) { %>, `.env.dev`<% } %><% if (preEnv) { %>, `.env.pre`<% } %> — Environment variables per target environment (do not commit real secrets or tokens).
+<% if (consulConnection) { -%>
+- `consul/ConsulManager.ts` — Consul KV client registered with Cypress Node events.
+<% } -%>
+
+## Commands
+
+- `npm run cy:open` — Open Cypress using the production configuration (`cypress.config.prod.ts`).
+<% if (devEnv) { -%>
+- `npm run cy:open:devel` — Open Cypress using the development configuration (`cypress.config.dev.ts`).
+<% } -%>
+<% if (preEnv) { -%>
+- `npm run cy:open:pre` — Open Cypress using the pre-production configuration (`cypress.config.pre.ts`).
+<% } -%>
+
+## Conventions for Adding E2E Tests
+
+1. **Feature files:** Create new Gherkin files under `test-definitions/` using `kebab-case` with the `.auto.feature` suffix (files without `.auto.feature` will not be picked up by Cypress).
+2. **Step definitions:** Place matching step implementations in `cypress/e2e/<feature>/<feature>.cy.ts`.
+3. **Custom commands:** Add reusable commands under `cypress/support/commands/`, import them in `cypress/support/commands.ts`, and declare their signatures on `Cypress.Chainable`.
+4. **Environment configuration:** Always read the base URL via `Cypress.env('baseUrl')` (populated from `BASE_URL`). Never hardcode environment URLs, passwords, or tokens in feature files or specs.
+<% if (consulConnection) { %>
+## Consul Integration
+
+- Requires `CONSUL_HOST`, `CONSUL_PORT`, and `CONSUL_TOKEN` in the active environment file (`cypress.config.common.ts` validates these at startup).
+- Read KV entries from tests using the registered Cypress task:
+  ```ts
+  cy.task('getValueFromConsul', { folder: 'my-folder', key: 'my-key' });
+  ```
+<% } -%>
