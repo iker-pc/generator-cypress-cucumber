@@ -1,0 +1,5 @@
+generators/
+projects/
+node_modules/
+package-lock.json
+src/templates/
