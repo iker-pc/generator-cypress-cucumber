@@ -140,6 +140,10 @@ If you enable MySQL integration during generation, the project will include:
 - Cypress `queryDb` task and `after:run` pool cleanup hook registered in `cypress.config.common.ts`
 - Example feature file (`test-definitions/mysql.auto.feature`) and step definitions (`cypress/e2e/mysql/mysql.cy.ts`)
 
+## 🧪 Local End-to-End Testing
+
+Want to try out a generated project locally with **Consul** and **MySQL** using Docker? Follow the step-by-step [Local End-to-End Testing Guide](https://github.com/iker-pc/generator-cypress-cucumber/blob/master/docs/LOCAL_TESTING.md).
+
 ## 📞 Support
 
 If you have questions or encounter any issues, please open an issue in the repository.
