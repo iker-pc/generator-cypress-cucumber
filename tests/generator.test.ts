@@ -75,14 +75,32 @@ describe('generator-cypress-cucumber', () => {
 
     expect(pkg.name).toBe('sample-e2e-project');
     expect(pkg.description).toBeUndefined();
+    expect(pkg.devDependencies?.cypress).toBe('^16.5.1');
+    expect(pkg.devDependencies?.['@badeball/cypress-cucumber-preprocessor']).toBe('^28.0.1');
+    expect(pkg.devDependencies?.['@types/cypress']).toBeUndefined();
     expect(pkg.dependencies?.consul).toBeUndefined();
     expect(pkg.devDependencies?.consul).toBeUndefined();
     expect(pkg.dependencies?.mysql2).toBeUndefined();
     expect(pkg.devDependencies?.mysql2).toBeUndefined();
 
+    result.assertJsonFileContent('projects/package.json', {
+      scripts: {
+        'cy:open': 'dotenv -e .env -- cypress open --config-file cypress.config.prod.ts',
+        'cy:open:devel': 'dotenv -e .env.dev -- cypress open --config-file cypress.config.dev.ts',
+        'cy:open:pre': 'dotenv -e .env.pre -- cypress open --config-file cypress.config.pre.ts',
+      },
+    });
+
     result.assertFileContent('projects/.env', 'BASE_URL=https://prod.example.com');
     result.assertNoFileContent('projects/.env', 'CONSUL_HOST=');
     result.assertNoFileContent('projects/.env', 'MYSQL_HOST=');
+    result.assertFileContent('projects/cypress.config.common.ts', 'manageBrowserMemory: true');
+    result.assertFileContent('projects/cypress.config.common.ts', 'expose: {');
+    result.assertFileContent('projects/cypress.config.common.ts', 'baseUrl: BASE_URL');
+    result.assertNoFileContent('projects/cypress.config.common.ts', 'experimentalMemoryManagement');
+    result.assertFileContent('projects/cypress.config.prod.ts', 'expose: {');
+    result.assertFileContent('projects/cypress/e2e/test/test.cy.ts', 'Cypress.expose("baseUrl")');
+    result.assertNoFileContent('projects/cypress/e2e/test/test.cy.ts', 'Cypress.env(');
     result.assertNoFileContent('projects/cypress.config.common.ts', 'ConsulManager');
     result.assertNoFileContent('projects/cypress.config.common.ts', 'getValueFromConsul');
     result.assertNoFileContent('projects/cypress.config.common.ts', 'MySqlManager');
@@ -91,6 +109,7 @@ describe('generator-cypress-cucumber', () => {
     result.assertNoFileContent('projects/cypress.config.common.ts', 'after:run');
     result.assertFileContent('projects/CLAUDE.md', '@AGENTS.md');
     result.assertFileContent('projects/AGENTS.md', '`sample-e2e-project`');
+    result.assertFileContent('projects/AGENTS.md', "Cypress.expose('baseUrl')");
     result.assertFileContent('projects/AGENTS.md', 'npm run cy:open');
     result.assertNoFileContent('projects/AGENTS.md', 'npm run cy:open:devel');
     result.assertNoFileContent('projects/AGENTS.md', 'npm run cy:open:pre');

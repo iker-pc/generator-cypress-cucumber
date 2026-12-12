@@ -29,16 +29,17 @@ if (!MYSQL_HOST || !MYSQL_PORT || !MYSQL_USERNAME || !MYSQL_DATABASE) {
 <% } -%>
 
 const commonProperties = {
-  env: {
+  expose: {
     baseUrl: BASE_URL,
   },
   e2e: {
+    baseUrl: BASE_URL,
     viewportWidth: 1920,
     viewportHeight: 1080,
     specPattern: "./test-definitions/**/*.auto.feature",
     chromeWebSecurity: false,
     numTestsKeptInMemory: 25,
-    experimentalMemoryManagement: true,
+    manageBrowserMemory: true,
     async setupNodeEvents(
         on: Cypress.PluginEvents,
         config: Cypress.PluginConfigOptions
@@ -86,6 +87,6 @@ const commonProperties = {
       return config;
     },
   },
-};
+} satisfies Cypress.ConfigOptions;
 
 export default commonProperties;

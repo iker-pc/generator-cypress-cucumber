@@ -1,11 +1,13 @@
 {
   "compilerOptions": {
-    "target": "es5",
-    "lib": ["es5", "dom"],
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
     "types": ["cypress", "node"],
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "module": "node16",
+    "moduleResolution": "node16",
+    "skipLibCheck": true,
     "paths": {
       "@badeball/cypress-cucumber-preprocessor/*": ["./node_modules/@badeball/cypress-cucumber-preprocessor/dist/subpath-entrypoints/*"]
     }

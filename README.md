@@ -81,8 +81,8 @@ Once the project is generated, in the `projects/` folder you can use:
 - `typescript`: Programming language
 
 ### Generated Project
-- `cypress`: End-to-end testing framework
-- `@badeball/cypress-cucumber-preprocessor`: Cucumber preprocessor for Cypress
+- `cypress`: End-to-end testing framework (v16, requires Node.js 22, 24, or >= 26)
+- `@badeball/cypress-cucumber-preprocessor`: Cucumber preprocessor for Cypress (v28, uses `--expose` / `-x` for CLI overrides)
 - `@bahmutov/cypress-esbuild-preprocessor`: ESBuild preprocessor for Cypress
 - `@faker-js/faker`: Test data generation
 - `dotenv-cli`: Environment variables management
