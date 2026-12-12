@@ -10,10 +10,21 @@ import { descriptionQuestion } from '../src/const/questions/description';
 import { descriptionConfirmQuestion } from '../src/const/questions/descriptionConfirm';
 import { envConfirmQuestion } from '../src/const/questions/envConfirmQuestion';
 import { envUrlQuestion } from '../src/const/questions/envUrlQuestion';
+import {
+  mySqlDatabaseQuestion,
+  mySqlHostQuestion,
+  mySqlPasswordQuestion,
+  mySqlPortQuestion,
+  mySqlUsernameQuestion,
+} from '../src/const/questions/mySqlConfig';
+import { mySqlConnectionQuestion } from '../src/const/questions/mySqlConnection';
 import { nameQuestion } from '../src/const/questions/name';
 import { validateConsulToken } from '../src/validators/consulToken';
 import { validateDescription } from '../src/validators/description';
 import { validateHost } from '../src/validators/host';
+import { validateMySqlDatabase } from '../src/validators/mySqlDatabase';
+import { validateMySqlPassword } from '../src/validators/mySqlPassword';
+import { validateMySqlUsername } from '../src/validators/mySqlUsername';
 import { validatePort } from '../src/validators/port';
 import { validateProjectName } from '../src/validators/projectName';
 import { trimInput } from '../src/validators/trimInput';
@@ -326,4 +337,115 @@ describe('confirm questions', () => {
     expect(consulConnectionQuestion.default).toBe(false);
     expect(consulConnectionQuestion.message).toContain('(default: No)');
   });
+
+  it('defaults mySqlConnectionQuestion to false with explicit default in message', () => {
+    expect(mySqlConnectionQuestion.default).toBe(false);
+    expect(mySqlConnectionQuestion.message).toContain('(default: No)');
+  });
+});
+
+describe('validateMySqlUsername', () => {
+  it.each(['root', 'app_user', 'user@server.mysql.database.azure.com', '  trimmed_user  '])(
+    'accepts valid MySQL username "%s"',
+    (input) => {
+      expect(validateMySqlUsername(input)).toBe(true);
+    }
+  );
+
+  it.each(['', '   ', '\t\n'])('rejects empty or whitespace-only input "%s"', (input) => {
+    expect(validateMySqlUsername(input)).toBe('MySQL username is required.');
+  });
+
+  it.each(['user name', 'user\tname', 'user\nname'])(
+    'rejects username containing spaces or line breaks "%s"',
+    (input) => {
+      expect(validateMySqlUsername(input)).toBe(
+        'MySQL username must not contain spaces or line breaks.'
+      );
+    }
+  );
+});
+
+describe('validateMySqlPassword', () => {
+  it.each(['', 'secret123', 'p@ss word with spaces!'])(
+    'accepts empty or single-line MySQL password "%s"',
+    (input) => {
+      expect(validateMySqlPassword(input)).toBe(true);
+    }
+  );
+
+  it.each(['pass\nword', 'pass\r\nword', 'pass\rword'])(
+    'rejects password containing line breaks "%s"',
+    (input) => {
+      expect(validateMySqlPassword(input)).toBe('MySQL password must not contain line breaks.');
+    }
+  );
+});
+
+describe('validateMySqlDatabase', () => {
+  it.each(['my_app_db', 'testing-db', '  trimmed_db  ', 'a'.repeat(64)])(
+    'accepts valid MySQL database name "%s"',
+    (input) => {
+      expect(validateMySqlDatabase(input)).toBe(true);
+    }
+  );
+
+  it.each(['', '   ', '\t\n'])('rejects empty or whitespace-only input "%s"', (input) => {
+    expect(validateMySqlDatabase(input)).toBe('MySQL database name is required.');
+  });
+
+  it.each(['my db', 'my\tdb', 'my\ndb'])(
+    'rejects database name containing spaces or line breaks "%s"',
+    (input) => {
+      expect(validateMySqlDatabase(input)).toBe(
+        'MySQL database name must not contain spaces or line breaks.'
+      );
+    }
+  );
+
+  it('rejects database names longer than 64 characters', () => {
+    expect(validateMySqlDatabase('a'.repeat(65))).toBe(
+      'MySQL database name must be 64 characters or fewer.'
+    );
+  });
+});
+
+describe('MySQL config questions', () => {
+  it.each(['prod', 'dev', 'pre'] as const)(
+    'configures %s MySQL questions with expected names, defaults, filters, and validators',
+    (env) => {
+      const host = mySqlHostQuestion(env);
+      const port = mySqlPortQuestion(env);
+      const username = mySqlUsernameQuestion(env);
+      const password = mySqlPasswordQuestion(env);
+      const database = mySqlDatabaseQuestion(env);
+
+      expect(host.name).toBe(env === 'prod' ? 'mySqlHost' : `${env}EnvMySqlHost`);
+      expect(host.default).toBeUndefined();
+      expect(host.filter).toBe(trimInput);
+      expect(host.validate).toBe(validateHost);
+
+      expect(port.name).toBe(env === 'prod' ? 'mySqlPort' : `${env}EnvMySqlPort`);
+      expect(port.default).toBe('3306');
+      expect(port.filter).toBe(trimInput);
+      expect(port.validate).toBe(validatePort);
+
+      expect(username.name).toBe(env === 'prod' ? 'mySqlUsername' : `${env}EnvMySqlUsername`);
+      expect(username.default).toBeUndefined();
+      expect(username.filter).toBe(trimInput);
+      expect(username.validate).toBe(validateMySqlUsername);
+
+      expect(password.name).toBe(env === 'prod' ? 'mySqlPassword' : `${env}EnvMySqlPassword`);
+      expect(password.type).toBe('password');
+      expect('mask' in password && password.mask).toBe('*');
+      expect(password.message).toMatch(/\(optional\):$/);
+      expect(password.default).toBeUndefined();
+      expect(password.validate).toBe(validateMySqlPassword);
+
+      expect(database.name).toBe(env === 'prod' ? 'mySqlDatabase' : `${env}EnvMySqlDatabase`);
+      expect(database.default).toBeUndefined();
+      expect(database.filter).toBe(trimInput);
+      expect(database.validate).toBe(validateMySqlDatabase);
+    }
+  );
 });

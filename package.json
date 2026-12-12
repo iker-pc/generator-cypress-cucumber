@@ -19,7 +19,8 @@
         "testing"
     ],
     "files": [
-        "generators"
+        "generators",
+        "docs/LOCAL_TESTING.md"
     ],
     "scripts": {
         "clean": "rimraf projects generators",

@@ -6,6 +6,7 @@ interface AgentDocsOptions {
   devEnv: boolean;
   preEnv: boolean;
   consulConnection: boolean;
+  mySqlConnection: boolean;
 }
 
 const generateAgentDocs = (generator: Generator, options: AgentDocsOptions): void => {

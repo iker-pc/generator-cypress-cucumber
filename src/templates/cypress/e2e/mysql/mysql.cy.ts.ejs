@@ -1,0 +1,12 @@
+import { Given, Then } from "@badeball/cypress-cucumber-preprocessor";
+
+Given("We execute a query in MySQL", () => {
+  // Replace the query and params with a real query against your database
+  cy.task("queryDb", { query: "SELECT 1 AS result", params: [] }).then((rows) => {
+    cy.wrap(rows).as("mySqlResult");
+  });
+});
+
+Then("MySQL query result is returned", () => {
+  cy.get("@mySqlResult").should("not.be.null");
+});

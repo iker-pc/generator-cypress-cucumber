@@ -19,6 +19,9 @@
 <% if (consulConnection) { -%>
 - `consul/ConsulManager.ts` — Consul KV client registered with Cypress Node events.
 <% } -%>
+<% if (mySqlConnection) { -%>
+- `mysql/MySqlManager.ts` — MySQL connection pool client registered with Cypress Node events.
+<% } -%>
 
 ## Commands
 
@@ -35,7 +38,7 @@
 1. **Feature files:** Create new Gherkin files under `test-definitions/` using `kebab-case` with the `.auto.feature` suffix (files without `.auto.feature` will not be picked up by Cypress).
 2. **Step definitions:** Place matching step implementations in `cypress/e2e/<feature>/<feature>.cy.ts`.
 3. **Custom commands:** Add reusable commands under `cypress/support/commands/`, import them in `cypress/support/commands.ts`, and declare their signatures on `Cypress.Chainable`.
-4. **Environment configuration:** Always read the base URL via `Cypress.env('baseUrl')` (populated from `BASE_URL`). Never hardcode environment URLs, passwords, or tokens in feature files or specs.
+4. **Environment configuration:** Always read the base URL via `Cypress.expose('baseUrl')` (or use relative paths with `cy.visit('/')`, powered by `e2e.baseUrl` from `BASE_URL`). Use `cy.env()` for sensitive values and `-x` / `--expose` for Cypress/Cucumber CLI overrides (Cypress 16 removed `Cypress.env()`). Never hardcode environment URLs, passwords, or tokens in feature files or specs.
 <% if (consulConnection) { %>
 ## Consul Integration
 
@@ -43,5 +46,14 @@
 - Read KV entries from tests using the registered Cypress task:
   ```ts
   cy.task('getValueFromConsul', { folder: 'my-folder', key: 'my-key' });
+  ```
+<% } -%>
+<% if (mySqlConnection) { %>
+## MySQL Integration
+
+- Requires `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USERNAME`, and `MYSQL_DATABASE` (plus optional `MYSQL_PASSWORD`) in the active environment file (`cypress.config.common.ts` validates the required variables at startup).
+- Execute parameterized SQL queries from tests using the registered Cypress task:
+  ```ts
+  cy.task('queryDb', { query: 'SELECT * FROM users WHERE id = ?', params: [1] });
   ```
 <% } -%>

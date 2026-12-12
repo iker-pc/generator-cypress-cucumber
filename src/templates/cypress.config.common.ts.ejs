@@ -4,36 +4,42 @@ dotenv.config();
 import createBundler from "@bahmutov/cypress-esbuild-preprocessor";
 import { addCucumberPreprocessorPlugin } from "@badeball/cypress-cucumber-preprocessor";
 import createEsbuildPlugin from "@badeball/cypress-cucumber-preprocessor/esbuild";
-<% if (consulConnection){ %>
+<% if (consulConnection) { -%>
 import { ConsulManager } from "./consul/ConsulManager";
-<% } %>
-<% if (mySqlConnection){ %>
-import {closePool, initPool, queryDatabase} from "./cypress/support/mysqlPool";
-import { ConsulManager } from "./consul/ConsulManager";
-<% } %>
+<% } -%>
+<% if (mySqlConnection) { -%>
+import { MySqlManager } from "./mysql/MySqlManager";
+<% } -%>
 
-const { CONSUL_HOST, CONSUL_PORT, CONSUL_TOKEN, BASE_URL, MYSQL_HOST, MYSQL_USERNAME, MYSQL_PASSWORD, MYSQL_DATABASE } = process.env;
+const { BASE_URL } = process.env;
 if (!BASE_URL) {
   throw new Error("BASE_URL must be set. This error could happen because the .env file is not present in the root of the project. Please create a .env file and set the variables.");
 }
-
-<% if (consulConnection){ %>
+<% if (consulConnection) { %>
+const { CONSUL_HOST, CONSUL_PORT, CONSUL_TOKEN } = process.env;
 if (!CONSUL_HOST || !CONSUL_PORT || !CONSUL_TOKEN) {
   throw new Error("CONSUL_HOST, CONSUL_PORT, and CONSUL_TOKEN must be set. This error could happen because the .env file is not present in the root of the project. Please create a .env file and set the variables.");
 }
-<% } %>
+<% } -%>
+<% if (mySqlConnection) { %>
+const { MYSQL_HOST, MYSQL_PORT, MYSQL_USERNAME, MYSQL_PASSWORD, MYSQL_DATABASE } = process.env;
+if (!MYSQL_HOST || !MYSQL_PORT || !MYSQL_USERNAME || !MYSQL_DATABASE) {
+  throw new Error("MYSQL_HOST, MYSQL_PORT, MYSQL_USERNAME, and MYSQL_DATABASE must be set. This error could happen because the .env file is not present in the root of the project. Please create a .env file and set the variables.");
+}
+<% } -%>
 
 const commonProperties = {
-  env: {
+  expose: {
     baseUrl: BASE_URL,
   },
   e2e: {
+    baseUrl: BASE_URL,
     viewportWidth: 1920,
     viewportHeight: 1080,
     specPattern: "./test-definitions/**/*.auto.feature",
     chromeWebSecurity: false,
     numTestsKeptInMemory: 25,
-    experimentalMemoryManagement: true,
+    manageBrowserMemory: true,
     async setupNodeEvents(
         on: Cypress.PluginEvents,
         config: Cypress.PluginConfigOptions
@@ -45,37 +51,42 @@ const commonProperties = {
             plugins: [createEsbuildPlugin(config)],
           }),
       );
-    <% if (consulConnection){ %>
+<% if (consulConnection) { -%>
       const consulInstance = new ConsulManager(CONSUL_HOST, CONSUL_PORT, CONSUL_TOKEN);
+<% } -%>
+<% if (mySqlConnection) { -%>
+      const mySqlInstance = new MySqlManager({
+        host: MYSQL_HOST,
+        port: Number(MYSQL_PORT),
+        user: MYSQL_USERNAME,
+        password: MYSQL_PASSWORD ?? "",
+        database: MYSQL_DATABASE,
+      });
+<% } -%>
+<% if (consulConnection || mySqlConnection) { -%>
       on("task", {
+<% if (consulConnection) { -%>
         getValueFromConsul: async ({ folder, key }: { folder: string; key: string }): Promise<string | null> => {
           return consulInstance.getValue(folder, key);
         },
-      });  
-    <% } %>
-    <% if (mySqlConnection){ %>
-      const dbConfig = {
-        host: MYSQL_HOST,
-        user: MYSQL_USERNAME,
-        password: MYSQL_PASSWORD,
-        database: MYSQL_DATABASE,
-      };
-      initPool(dbConfig);
-      on("task", {
-        queryDb: async ({ query, params }: { query: string; params: any[] }) => {
-          return queryDatabase(query, params);
+<% } -%>
+<% if (mySqlConnection) { -%>
+        queryDb: async ({ query, params = [] }: { query: string; params?: unknown[] }) => {
+          return mySqlInstance.query(query, params);
         },
+<% } -%>
       });
-
+<% } -%>
+<% if (mySqlConnection) { -%>
 
       // Close the connection pool after all tests
       on("after:run", async () => {
-        await mysqlManager.closePool();
+        await mySqlInstance.closePool();
       });
-    <% } %>
+<% } -%>
       return config;
     },
   },
-};
+} satisfies Cypress.ConfigOptions;
 
 export default commonProperties;

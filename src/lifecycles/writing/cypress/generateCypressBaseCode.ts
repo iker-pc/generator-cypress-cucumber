@@ -41,7 +41,10 @@ const generateCypressBaseCode = (
   });
 
   cypressFiles.forEach((relative) => {
-    if (!relative.includes('consul') || consulConnection) {
+    const isConsulFile = relative.includes('consul');
+    const isMySqlFile = relative.includes('mysql');
+
+    if ((!isConsulFile || consulConnection) && (!isMySqlFile || mySqlConnection)) {
       const target = relative.replace(/\.ts\.ejs$/, '.ts');
       generator.fs.copy(
         generator.templatePath(relative),

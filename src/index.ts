@@ -10,11 +10,20 @@ import {
   consulPortQuestion,
   consulTokenQuestion,
 } from './const/questions/consulHost';
+import { mySqlConnectionQuestion } from './const/questions/mySqlConnection';
+import {
+  mySqlDatabaseQuestion,
+  mySqlHostQuestion,
+  mySqlPasswordQuestion,
+  mySqlPortQuestion,
+  mySqlUsernameQuestion,
+} from './const/questions/mySqlConfig';
 import { envConfirmQuestion } from './const/questions/envConfirmQuestion';
 import { envUrlQuestion } from './const/questions/envUrlQuestion';
 
 // Generator lifecycle's utils
 import generateConsulConfiguration from './lifecycles/writing/consul/consulConfiguration';
+import generateMySqlConfiguration from './lifecycles/writing/mysql/mySqlConfiguration';
 import generateTestDefinitions from './lifecycles/writing/test-definitions/testDefinitions';
 import generateCypressBaseCode from './lifecycles/writing/cypress/generateCypressBaseCode';
 import generateEnvFiles from './lifecycles/writing/env-files/generateEnvFiles';
@@ -45,6 +54,27 @@ export default class MyGenerator extends Generator {
         ...consulTokenQuestion('prod'),
         when: (answers) => answers.consulConnection,
       },
+      mySqlConnectionQuestion,
+      {
+        ...mySqlHostQuestion('prod'),
+        when: (answers) => answers.mySqlConnection,
+      },
+      {
+        ...mySqlPortQuestion('prod'),
+        when: (answers) => answers.mySqlConnection,
+      },
+      {
+        ...mySqlUsernameQuestion('prod'),
+        when: (answers) => answers.mySqlConnection,
+      },
+      {
+        ...mySqlPasswordQuestion('prod'),
+        when: (answers) => answers.mySqlConnection,
+      },
+      {
+        ...mySqlDatabaseQuestion('prod'),
+        when: (answers) => answers.mySqlConnection,
+      },
       envConfirmQuestion('dev'),
       {
         ...envUrlQuestion('dev'),
@@ -61,6 +91,26 @@ export default class MyGenerator extends Generator {
       {
         ...consulTokenQuestion('dev'),
         when: (answers) => answers.devEnv && answers.consulConnection,
+      },
+      {
+        ...mySqlHostQuestion('dev'),
+        when: (answers) => answers.devEnv && answers.mySqlConnection,
+      },
+      {
+        ...mySqlPortQuestion('dev'),
+        when: (answers) => answers.devEnv && answers.mySqlConnection,
+      },
+      {
+        ...mySqlUsernameQuestion('dev'),
+        when: (answers) => answers.devEnv && answers.mySqlConnection,
+      },
+      {
+        ...mySqlPasswordQuestion('dev'),
+        when: (answers) => answers.devEnv && answers.mySqlConnection,
+      },
+      {
+        ...mySqlDatabaseQuestion('dev'),
+        when: (answers) => answers.devEnv && answers.mySqlConnection,
       },
       envConfirmQuestion('pre'),
       {
@@ -79,6 +129,26 @@ export default class MyGenerator extends Generator {
         ...consulTokenQuestion('pre'),
         when: (answers) => answers.preEnv && answers.consulConnection,
       },
+      {
+        ...mySqlHostQuestion('pre'),
+        when: (answers) => answers.preEnv && answers.mySqlConnection,
+      },
+      {
+        ...mySqlPortQuestion('pre'),
+        when: (answers) => answers.preEnv && answers.mySqlConnection,
+      },
+      {
+        ...mySqlUsernameQuestion('pre'),
+        when: (answers) => answers.preEnv && answers.mySqlConnection,
+      },
+      {
+        ...mySqlPasswordQuestion('pre'),
+        when: (answers) => answers.preEnv && answers.mySqlConnection,
+      },
+      {
+        ...mySqlDatabaseQuestion('pre'),
+        when: (answers) => answers.preEnv && answers.mySqlConnection,
+      },
     ]);
   }
 
@@ -95,16 +165,32 @@ export default class MyGenerator extends Generator {
       consulHost,
       consulPort,
       consulToken,
+      mySqlConnection,
+      mySqlHost,
+      mySqlPort,
+      mySqlUsername,
+      mySqlPassword,
+      mySqlDatabase,
       devEnv,
       devEnvUrl,
       devEnvConsulHost,
       devEnvConsulPort,
       devEnvConsulToken,
+      devEnvMySqlHost,
+      devEnvMySqlPort,
+      devEnvMySqlUsername,
+      devEnvMySqlPassword,
+      devEnvMySqlDatabase,
       preEnv,
       preEnvUrl,
       preEnvConsulHost,
       preEnvConsulPort,
       preEnvConsulToken,
+      preEnvMySqlHost,
+      preEnvMySqlPort,
+      preEnvMySqlUsername,
+      preEnvMySqlPassword,
+      preEnvMySqlDatabase,
     } = this.answers;
 
     const basePackageJson = this.fs.readJSON(this.templatePath('package.json')) as Record<
@@ -125,6 +211,10 @@ export default class MyGenerator extends Generator {
 
     if (consulConnection) {
       generateConsulConfiguration(this, packageJson);
+    }
+
+    if (mySqlConnection) {
+      generateMySqlConfiguration(this, packageJson);
     }
 
     const tsConfig = this.fs.readJSON(this.templatePath('tsconfig.json'));
@@ -158,16 +248,47 @@ export default class MyGenerator extends Generator {
           consulPort: preEnvConsulPort,
           consulToken: preEnvConsulToken,
         },
+      },
+      Boolean(mySqlConnection),
+      {
+        production: {
+          mySqlHost,
+          mySqlPort,
+          mySqlUsername,
+          mySqlPassword,
+          mySqlDatabase,
+        },
+        dev: {
+          mySqlHost: devEnvMySqlHost,
+          mySqlPort: devEnvMySqlPort,
+          mySqlUsername: devEnvMySqlUsername,
+          mySqlPassword: devEnvMySqlPassword,
+          mySqlDatabase: devEnvMySqlDatabase,
+        },
+        pre: {
+          mySqlHost: preEnvMySqlHost,
+          mySqlPort: preEnvMySqlPort,
+          mySqlUsername: preEnvMySqlUsername,
+          mySqlPassword: preEnvMySqlPassword,
+          mySqlDatabase: preEnvMySqlDatabase,
+        },
       }
     );
-    generateTestDefinitions(this, consulConnection);
-    generateCypressBaseCode(this, devEnv, preEnv, consulConnection, false);
+    generateTestDefinitions(this, Boolean(consulConnection), Boolean(mySqlConnection));
+    generateCypressBaseCode(
+      this,
+      Boolean(devEnv),
+      Boolean(preEnv),
+      Boolean(consulConnection),
+      Boolean(mySqlConnection)
+    );
     generateAgentDocs(this, {
       name: String(name),
       description: description ? String(description) : undefined,
       devEnv: Boolean(devEnv),
       preEnv: Boolean(preEnv),
       consulConnection: Boolean(consulConnection),
+      mySqlConnection: Boolean(mySqlConnection),
     });
   }
 
